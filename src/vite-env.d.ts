@@ -1,0 +1,14 @@
+/// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  readonly VITE_SUPABASE_URL: string;
+  readonly VITE_SUPABASE_ANON_KEY: string;
+  readonly VITE_SUPABASE_SERVICE_KEY: string;
+  readonly VITE_ASHTECHPAY_PUBLIC_KEY: string;
+  readonly VITE_ASHTECHPAY_SECRET_KEY: string;
+  readonly VITE_VAPID_PUBLIC_KEY: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
