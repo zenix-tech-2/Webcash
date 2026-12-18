@@ -48,15 +48,7 @@ jobs:
             "${ANDROID_HOME:-/usr/local/lib/android/sdk}" \
             > "$HOME/.bubblewrap/config.json"
 
-      - name: Generate Android TWA project from the hosted manifest
-        run: |
-          mkdir -p twa
-          yes "" | bubblewrap init \
-            --manifest="https://cashflowdigital.vercel.app/manifest.webmanifest" \
-            --directory="twa"
-
       - name: Create an ephemeral signing key for the downloadable test APK
-        working-directory: twa
         env:
           KEYSTORE_PASSWORD: cashflowdigital-build
         run: |
@@ -69,6 +61,15 @@ jobs:
             -storepass "$KEYSTORE_PASSWORD" \
             -keypass "$KEYSTORE_PASSWORD" \
             -dname "CN=CashFlowDigital, OU=Mobile, O=CashFlowDigital, C=CM"
+
+      - name: Generate Android TWA project from the hosted manifest
+        run: |
+          mkdir -p twa
+          printf '\n\n\n\ncom.app.cashflowdigital\n\n\n\n\n\n\n\n\n\n\n%s\ncashflowdigital\n' \
+            "$RUNNER_TEMP/cashflowdigital.keystore" \
+            | bubblewrap init \
+                --manifest="https://cashflowdigital.vercel.app/manifest.webmanifest" \
+                --directory="twa"
 
       - name: Build signed APK
         working-directory: twa
