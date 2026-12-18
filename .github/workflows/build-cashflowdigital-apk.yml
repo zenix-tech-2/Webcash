@@ -42,9 +42,11 @@ jobs:
 
       - name: Configure Bubblewrap for the runner toolchain
         run: |
-          bubblewrap updateConfig \
-            --jdkPath="$JAVA_HOME" \
-            --androidSdkPath="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          mkdir -p "$HOME/.bubblewrap"
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' \
+            "$JAVA_HOME" \
+            "${ANDROID_HOME:-/usr/local/lib/android/sdk}" \
+            > "$HOME/.bubblewrap/config.json"
 
       - name: Generate Android TWA project from the hosted manifest
         run: |
