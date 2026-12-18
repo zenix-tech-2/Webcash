@@ -1,0 +1,80 @@
+name: Build CashFlowDigital APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-cashflowdigital-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build Android APK from CashFlowDigital PWA
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Bubblewrap
+        run: npm install --global @bubblewrap/cli
+
+      - name: Generate Android TWA project from the hosted manifest
+        run: |
+          mkdir -p twa
+          yes "" | bubblewrap init \
+            --manifest="https://cashflowdigital.vercel.app/manifest.webmanifest" \
+            --directory="twa"
+
+      - name: Create an ephemeral signing key for the downloadable test APK
+        working-directory: twa
+        env:
+          KEYSTORE_PASSWORD: cashflowdigital-build
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/cashflowdigital.keystore" \
+            -alias cashflowdigital \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEYSTORE_PASSWORD" \
+            -dname "CN=CashFlowDigital, OU=Mobile, O=CashFlowDigital, C=CM"
+
+      - name: Build signed APK
+        working-directory: twa
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: cashflowdigital-build
+          BUBBLEWRAP_KEY_PASSWORD: cashflowdigital-build
+        run: |
+          bubblewrap build \
+            --skipPwaValidation \
+            --signingKeyPath="$RUNNER_TEMP/cashflowdigital.keystore" \
+            --signingKeyAlias=cashflowdigital
+
+      - name: Collect APK
+        run: |
+          mkdir -p artifacts
+          find twa -type f -name "*.apk" -exec cp {} artifacts/ \;
+          test -n "$(find artifacts -type f -name "*.apk" -print -quit)"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cashflowdigital-apk
+          path: artifacts/*.apk
+          if-no-files-found: error
