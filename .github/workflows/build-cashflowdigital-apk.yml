@@ -32,10 +32,14 @@ jobs:
 
       - name: Prepare the preinstalled Android SDK
         run: |
-          SDKMANAGER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+          SDKROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDKROOT/cmdline-tools" -name sdkmanager -type f | head -n 1)"
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          if [ ! -e "$SDKROOT/tools" ]; then
+            ln -s "$(dirname "$SDKMANAGER")/.." "$SDKROOT/tools"
+          fi
 
       - name: Install Bubblewrap
         run: npm install --global @bubblewrap/cli
