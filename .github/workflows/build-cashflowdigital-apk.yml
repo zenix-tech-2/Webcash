@@ -65,11 +65,40 @@ jobs:
       - name: Generate Android TWA project from the hosted manifest
         run: |
           mkdir -p twa
-          printf '\n\n\n\ncom.app.cashflowdigital\n\n\n\n\n\n\n\n\n\n\n%s\ncashflowdigital\n' \
-            "$RUNNER_TEMP/cashflowdigital.keystore" \
-            | bubblewrap init \
-                --manifest="https://cashflowdigital.vercel.app/manifest.webmanifest" \
-                --directory="twa"
+          cat > twa/twa-manifest.json <<JSON
+          {
+            "packageId": "com.app.cashflowdigital",
+            "host": "cashflowdigital.vercel.app",
+            "name": "CashFlowDigital",
+            "launcherName": "CFD",
+            "display": "standalone",
+            "themeColor": "#3f4cf4",
+            "themeColorDark": "#3f4cf4",
+            "navigationColor": "#3f4cf4",
+            "navigationColorDark": "#3f4cf4",
+            "backgroundColor": "#3f4cf4",
+            "enableNotifications": true,
+            "startUrl": "/?source=pwa",
+            "iconUrl": "https://cashflowdigital.vercel.app/icons/icon-512.png",
+            "maskableIconUrl": "https://cashflowdigital.vercel.app/icons/maskable-512.png",
+            "monochromeIconUrl": "https://cashflowdigital.vercel.app/icons/monochrome-512.png",
+            "splashScreenFadeOutDuration": 300,
+            "signingKey": {
+              "path": "${RUNNER_TEMP}/cashflowdigital.keystore",
+              "alias": "cashflowdigital"
+            },
+            "appVersionCode": 1,
+            "appVersion": "1.0.0",
+            "webManifestUrl": "https://cashflowdigital.vercel.app/manifest.webmanifest",
+            "fallbackType": "customtabs",
+            "orientation": "portrait",
+            "enableSiteSettingsShortcut": true
+          }
+          JSON
+          bubblewrap update \
+            --directory="twa" \
+            --manifest="twa/twa-manifest.json" \
+            --skipVersionUpgrade
 
       - name: Build signed APK
         working-directory: twa
